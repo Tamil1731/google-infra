@@ -65,7 +65,7 @@ resource "google_compute_instance" "vm-terraform" {
 
   boot_disk {
     initialize_params {
-      image = "image = "ubuntu-os-cloud/ubuntu-minimal-2610-stonking-amd64-v20261130""
+      image = "image = "ubuntu-os-cloud/ubuntu-minimal-2610-stonking-amd64-v20261130"
       size = "15"
       labels = {
         my_label = "value"
