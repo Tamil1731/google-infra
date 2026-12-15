@@ -58,7 +58,7 @@ resource "google_compute_firewall" "firewall_vpc_1" {
     ports    = ["22"]
   }
 
-  source_ranges = var.ssh_source_ranges
+  source_ranges = ["0.0.0.0/0"]
 }
 
 # Firewall VPC 2
@@ -76,7 +76,7 @@ resource "google_compute_firewall" "firewall_vpc_2" {
     ports    = ["22"]
   }
 
-  source_ranges = var.ssh_source_ranges
+  source_ranges = ["0.0.0.0/0"]
 }
 
 # Compute Engine VM
