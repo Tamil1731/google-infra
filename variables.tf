@@ -17,8 +17,3 @@ variable "vm_name" {
   type    = string
   default = "vm-terraform"
 }
-
-variable "ssh_source_ranges" {
-  description = "Trusted source CIDRs allowed to SSH"
-  type        = list(string)
-}
