@@ -65,8 +65,8 @@ resource "google_compute_instance" "vm-terraform" {
 
   boot_disk {
     initialize_params {
-      image = "image = "ubuntu-os-cloud/ubuntu-2404-lts-amd64"
-      size = "15"
+      image = "ubuntu-os-cloud/ubuntu-2404-lts-amd64"
+      size = "10"
       labels = {
         my_label = "value"
       }
