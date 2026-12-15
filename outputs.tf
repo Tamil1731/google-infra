@@ -1,14 +1,15 @@
+output "vm_name" {
+  value = google_compute_instance.vm-terraform.name
+}
+
 output "vm_external_ip" {
-  description = "External IP of the VM"
-  value       = google_compute_instance.vm-terraform.network_interface[0].access_config[0].nat_ip
+  value = google_compute_instance.vm-terraform.network_interface[0].access_config[0].nat_ip
 }
 
-output "vm_internal_ip_1" {
-  description = "Internal IP of the first network interface"
-  value       = google_compute_instance.vm-terraform.network_interface[0].network_ip
+output "vpc_1_name" {
+  value = google_compute_network.vpc_1.name
 }
 
-output "vm_internal_ip_2" {
-  description = "Internal IP of the second network interface"
-  value       = google_compute_instance.vm-terraform.network_interface[1].network_ip
+output "vpc_2_name" {
+  value = google_compute_network.vpc_2.name
 }
