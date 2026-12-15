@@ -43,50 +43,59 @@ resource "google_compute_subnetwork" "subnet_2" {
   region        = var.region
 }
 
-# Firewall VPC 1
+# Firewall for VPC 1
 
 resource "google_compute_firewall" "firewall_vpc_1" {
-  name    = "allow-ssh-icmp-vpc-1"
-  network = google_compute_network.vpc_1.name
+  name      = "allow-ssh-icmp-vpc-1"
+  network   = google_compute_network.vpc_1.name
+  direction = "INGRESS"
 
-  allow {
-    protocol = "icmp"
-  }
+  target_tags = ["allow-ssh-icmp-vpc-1"]
 
   allow {
     protocol = "tcp"
     ports    = ["22"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  allow {
+    protocol = "icmp"
+  }
+
+  source_ranges = var.ssh_source_ranges
 }
 
-# Firewall VPC 2
+# Firewall for VPC 2
 
 resource "google_compute_firewall" "firewall_vpc_2" {
-  name    = "allow-ssh-icmp-vpc-2"
-  network = google_compute_network.vpc_2.name
+  name      = "allow-ssh-icmp-vpc-2"
+  network   = google_compute_network.vpc_2.name
+  direction = "INGRESS"
 
-  allow {
-    protocol = "icmp"
-  }
+  target_tags = ["allow-ssh-icmp-vpc-2"]
 
   allow {
     protocol = "tcp"
     ports    = ["22"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  allow {
+    protocol = "icmp"
+  }
+
+  source_ranges = var.ssh_source_ranges
 }
 
 # Compute Engine VM
 
-resource "google_compute_instance" "vm-terraform" {
+resource "google_compute_instance" "vm_terraform" {
   name         = var.vm_name
-  machine_type = "e2-medium"
+  machine_type = var.machine_type
   zone         = var.zone
 
-  tags = ["allow-ssh-icmp-vpc-1", "allow-ssh-icmp-vpc-2"]
+  tags = [
+    "allow-ssh-icmp-vpc-1",
+    "allow-ssh-icmp-vpc-2"
+  ]
 
   boot_disk {
     initialize_params {
@@ -101,16 +110,16 @@ resource "google_compute_instance" "vm-terraform" {
   }
 
   # First network interface - VPC 1
+
   network_interface {
     network    = google_compute_network.vpc_1.id
     subnetwork = google_compute_subnetwork.subnet_1.id
 
-    access_config {
-      # Ephemeral public IP
-    }
+    access_config {}
   }
 
   # Second network interface - VPC 2
+
   network_interface {
     network    = google_compute_network.vpc_2.id
     subnetwork = google_compute_subnetwork.subnet_2.id
@@ -126,6 +135,8 @@ resource "google_compute_instance" "vm-terraform" {
   EOF
 
   depends_on = [
-    google_project_service.compute
+    google_project_service.compute,
+    google_compute_firewall.firewall_vpc_1,
+    google_compute_firewall.firewall_vpc_2
   ]
 }
