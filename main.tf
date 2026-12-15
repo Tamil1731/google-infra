@@ -1,33 +1,53 @@
+
+# Enable Compute Engine API
+
+resource "google_project_service" "compute" {
+  project            = var.project_id
+  service            = "compute.googleapis.com"
+  disable_on_destroy = false
+}
+
+# VPC 1
+
 resource "google_compute_network" "vpc_1" {
   name                    = "vpc-1"
   auto_create_subnetworks = false
+
+  depends_on = [google_project_service.compute]
 }
+
+# VPC 2
 
 resource "google_compute_network" "vpc_2" {
   name                    = "vpc-2"
   auto_create_subnetworks = false
+
+  depends_on = [google_project_service.compute]
 }
 
-# Create Subnet for VPC-1
+# Subnet 1
+
 resource "google_compute_subnetwork" "subnet_1" {
   name          = "subnet-1"
-  network       = google_compute_network.vpc_1.self_link
+  network       = google_compute_network.vpc_1.id
   ip_cidr_range = "10.0.1.0/24"
   region        = var.region
 }
 
-# Create Subnet for VPC-2
+# Subnet 2
+
 resource "google_compute_subnetwork" "subnet_2" {
   name          = "subnet-2"
-  network       = google_compute_network.vpc_2.self_link
+  network       = google_compute_network.vpc_2.id
   ip_cidr_range = "10.0.2.0/24"
   region        = var.region
 }
 
-# Allow SSH & ICMP in VPC-1
+# Firewall VPC 1
+
 resource "google_compute_firewall" "firewall_vpc_1" {
   name    = "allow-ssh-icmp-vpc-1"
-  network = google_compute_network.vpc_1.self_link
+  network = google_compute_network.vpc_1.name
 
   allow {
     protocol = "icmp"
@@ -38,60 +58,74 @@ resource "google_compute_firewall" "firewall_vpc_1" {
     ports    = ["22"]
   }
 
-  source_ranges = ["0.0.0.0/0"]
+  source_ranges = var.ssh_source_ranges
 }
 
-# Allow SSH & ICMP in VPC-2
+# Firewall VPC 2
+
 resource "google_compute_firewall" "firewall_vpc_2" {
-    name = "allow-ssh-icmp-vpc-2"
-    network = google_compute_network.vpc_2.self_link
+  name    = "allow-ssh-icmp-vpc-2"
+  network = google_compute_network.vpc_2.name
 
-    allow {
-        protocol = "icmp"
-    }
+  allow {
+    protocol = "icmp"
+  }
 
-    allow {
-        protocol = "tcp"
-        ports = ["22"]
-    }
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
 
-    source_ranges = ["0.0.0.0/0"]
+  source_ranges = var.ssh_source_ranges
 }
+
+# Compute Engine VM
 
 resource "google_compute_instance" "vm-terraform" {
   name         = var.vm_name
   machine_type = "e2-medium"
-  zone         = "us-central1-a"
+  zone         = var.zone
+
+  tags = ["allow-ssh-icmp-vpc-1", "allow-ssh-icmp-vpc-2"]
 
   boot_disk {
     initialize_params {
       image = "ubuntu-os-cloud/ubuntu-2404-lts-amd64"
-      size = "10"
+      size  = 10
+      type  = "pd-balanced"
+
       labels = {
         my_label = "value"
       }
     }
   }
 
+  # First network interface - VPC 1
   network_interface {
-    network = google_compute_network.vpc_1.self_link
-    subnetwork = google_compute_subnetwork.subnet_1.self_link
+    network    = google_compute_network.vpc_1.id
+    subnetwork = google_compute_subnetwork.subnet_1.id
 
     access_config {
-      // Ephemeral public IP
+      # Ephemeral public IP
     }
   }
 
+  # Second network interface - VPC 2
   network_interface {
-    network = google_compute_network.vpc_2.self_link
-    subnetwork = google_compute_subnetwork.subnet_2.self_link
-
-    # No External access for second interface
+    network    = google_compute_network.vpc_2.id
+    subnetwork = google_compute_subnetwork.subnet_2.id
   }
 
   metadata = {
     foo = "bar"
   }
 
-  metadata_startup_script = "echo hi > /test.txt"
+  metadata_startup_script = <<-EOF
+    #!/bin/bash
+    echo "Terraform GCP VM is running" > /test.txt
+  EOF
+
+  depends_on = [
+    google_project_service.compute
+  ]
 }
