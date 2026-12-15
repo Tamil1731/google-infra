@@ -1,7 +1,6 @@
-
 variable "project_id" {
   type        = string
-  description = "GCP Project ID"
+  description = "braided-topic-401514"
 }
 
 variable "region" {
